@@ -1,0 +1,54 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_24-5e55612b41d989b4ca0c1be638e4aaeb44e9fd15",
+  "solcVersion": "0.8.24",
+  "solcLongVersion": "0.8.24+commit.e11b9ed9",
+  "compilerType": "solc",
+  "toolVersions": {
+    "hardhat": "3.4.1"
+  },
+  "userSourceNameMap": {
+    "contracts/MockPriceFeed.sol": "project/contracts/MockPriceFeed.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode.linkReferences",
+            "evm.bytecode.object",
+            "evm.bytecode.opcodes",
+            "evm.bytecode.sourceMap",
+            "evm.deployedBytecode.immutableReferences",
+            "evm.deployedBytecode.linkReferences",
+            "evm.deployedBytecode.object",
+            "evm.deployedBytecode.opcodes",
+            "evm.deployedBytecode.sourceMap",
+            "evm.methodIdentifiers"
+          ]
+        }
+      },
+      "remappings": [
+        "project/:@chainlink/contracts/=npm/@chainlink/contracts@1.5.0/"
+      ]
+    },
+    "sources": {
+      "npm/@chainlink/contracts@1.5.0/src/v0.8/shared/interfaces/AggregatorV3Interface.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\n\n// solhint-disable-next-line interface-starts-with-i\ninterface AggregatorV3Interface {\n  function decimals() external view returns (uint8);\n\n  function description() external view returns (string memory);\n\n  function version() external view returns (uint256);\n\n  function getRoundData(\n    uint80 _roundId\n  ) external view returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound);\n\n  function latestRoundData()\n    external\n    view\n    returns (uint80 roundId, int256 answer, uint256 startedAt, uint256 updatedAt, uint80 answeredInRound);\n}\n"
+      },
+      "project/contracts/MockPriceFeed.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\nimport \"@chainlink/contracts/src/v0.8/shared/interfaces/AggregatorV3Interface.sol\";\n\n/**\n * @title MockPriceFeed\n * @dev 用于测试的模拟 Price Feed 合约，实现 AggregatorV3Interface 接口\n * 允许设置任意价格来模拟不同代币的美元价值\n */\ncontract MockPriceFeed is AggregatorV3Interface {\n    uint8 public override decimals;\n    string public override description;\n    uint256 public override version = 1;\n\n    // 最新的价格数据\n    int256 private _latestPrice;\n    uint256 private _latestTimestamp;\n    \n    // 历史价格数据（用于模拟 roundId）\n    struct RoundData {\n        int256 price;\n        uint256 timestamp;\n    }\n    mapping(uint80 => RoundData) private _roundData;\n    uint80 private _currentRoundId;\n\n    /**\n     * @dev 构造函数\n     * @param _decimals 价格的小数位数（通常为8）\n     * @param _description 描述信息\n     * @param initialPrice 初始价格\n     */\n    constructor(\n        uint8 _decimals,\n        string memory _description,\n        int256 initialPrice\n    ) {\n        decimals = _decimals;\n        description = _description;\n        _latestPrice = initialPrice;\n        _latestTimestamp = block.timestamp;\n        _currentRoundId = 1;\n        \n        // 存储初始轮次数据\n        _roundData[_currentRoundId] = RoundData({\n            price: initialPrice,\n            timestamp: block.timestamp\n        });\n    }\n\n    /**\n     * @dev 设置最新价格（仅用于测试）\n     * @param newPrice 新的价格值\n     */\n    function setLatestPrice(int256 newPrice) external {\n        require(newPrice > 0, \"Price must be positive\");\n        _latestPrice = newPrice;\n        _latestTimestamp = block.timestamp;\n        _currentRoundId++;\n        \n        // 存储新的轮次数据\n        _roundData[_currentRoundId] = RoundData({\n            price: newPrice,\n            timestamp: block.timestamp\n        });\n    }\n\n    /**\n     * @dev 获取最新轮次数据\n     * @return roundId 轮次ID\n     * @return answer 价格\n     * @return startedAt 开始时间\n     * @return updatedAt 更新时间\n     * @return answeredInRound 回答的轮次\n     */\n    function latestRoundData()\n        external\n        view\n        override\n        returns (\n            uint80 roundId,\n            int256 answer,\n            uint256 startedAt,\n            uint256 updatedAt,\n            uint80 answeredInRound\n        )\n    {\n        return (\n            _currentRoundId,\n            _latestPrice,\n            _latestTimestamp,\n            _latestTimestamp,\n            _currentRoundId\n        );\n    }\n\n    /**\n     * @dev 获取指定轮次的数据\n     * @param _roundId 轮次ID\n     * @return roundId 轮次ID\n     * @return answer 价格\n     * @return startedAt 开始时间\n     * @return updatedAt 更新时间\n     * @return answeredInRound 回答的轮次\n     */\n    function getRoundData(uint80 _roundId)\n        external\n        view\n        override\n        returns (\n            uint80 roundId,\n            int256 answer,\n            uint256 startedAt,\n            uint256 updatedAt,\n            uint80 answeredInRound\n        )\n    {\n        RoundData storage round = _roundData[_roundId];\n        require(round.timestamp != 0, \"No data present\");\n        \n        return (\n            _roundId,\n            round.price,\n            round.timestamp,\n            round.timestamp,\n            _roundId\n        );\n    }\n}\n"
+      }
+    }
+  }
+}
